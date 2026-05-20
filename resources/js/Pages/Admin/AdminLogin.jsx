@@ -12,11 +12,30 @@ export default function AdminLogin() {
   const [procesando, setProcesando] = useState(false)
 
   async function handleSubmit(e) {
+
     e.preventDefault()
+
     setError('')
     setProcesando(true)
+
     try {
-      const res = await axios.post('/api/login', { email, password })
+
+      const res = await axios.post(
+        'http://127.0.0.1:8000/api/login',
+        {
+          email,
+          password
+        },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          }
+        }
+      )
+
+      console.log(res.data)
+
       const user = res.data.user
 
       if (user.role !== 'admin') {
@@ -26,38 +45,80 @@ export default function AdminLogin() {
 
       localStorage.setItem('token', res.data.token)
       localStorage.setItem('user', JSON.stringify(user))
+
       router.visit('/admin/dashboard')
+
     } catch (err) {
-      if (err.response?.status === 401 || err.response?.status === 422) {
-        setError('Credenciales incorrectas. Intenta de nuevo.')
-      } else {
+
+      console.log(err.response)
+      console.log(err.response?.data)
+
+      if (err.response?.status === 401) {
+        setError('Correo o contraseña incorrectos.')
+      }
+      else if (err.response?.status === 422) {
+
+        const errors = err.response?.data?.errors
+
+        if (errors) {
+          const primerError = Object.values(errors)[0][0]
+          setError(primerError)
+        } else {
+          setError('Datos inválidos.')
+        }
+
+      }
+      else {
         setError('Ocurrió un error. Intenta de nuevo.')
       }
+
     } finally {
       setProcesando(false)
     }
   }
 
   return (
+
     <div className={styles.page}>
 
       <div className={styles.card}>
 
         {/* Logo */}
         <div className={styles.logoRow}>
-          <img src={logo} alt="Flicka" className={styles.logoImg} />
-          <span className={styles.logoText}>Fl<span>i</span>cka</span>
+          <img
+            src={logo}
+            alt="Flicka"
+            className={styles.logoImg}
+          />
+
+          <span className={styles.logoText}>
+            Fl<span>i</span>cka
+          </span>
         </div>
 
-        <div className={styles.adminBadge}>PANEL DE ADMINISTRACIÓN</div>
+        <div className={styles.adminBadge}>
+          PANEL DE ADMINISTRACIÓN
+        </div>
 
-        <h1 className={styles.titulo}>Acceso restringido</h1>
-        <p className={styles.subtitulo}>Ingresa tus credenciales de administrador</p>
+        <h1 className={styles.titulo}>
+          Acceso restringido
+        </h1>
 
-        <form onSubmit={handleSubmit} className={styles.form}>
+        <p className={styles.subtitulo}>
+          Ingresa tus credenciales de administrador
+        </p>
+
+        <form
+          onSubmit={handleSubmit}
+          className={styles.form}
+        >
 
           <div className={styles.campo}>
-            <label className={styles.label}>Correo electrónico</label>
+
+            <label className={styles.label}>
+              Correo electrónico
+            </label>
+
             <input
               className={styles.input}
               type="email"
@@ -67,10 +128,15 @@ export default function AdminLogin() {
               autoComplete="email"
               required
             />
+
           </div>
 
           <div className={styles.campo}>
-            <label className={styles.label}>Contraseña</label>
+
+            <label className={styles.label}>
+              Contraseña
+            </label>
+
             <input
               className={styles.input}
               type="password"
@@ -80,16 +146,23 @@ export default function AdminLogin() {
               autoComplete="current-password"
               required
             />
+
           </div>
 
-          {error && <div className={styles.errorMsg}>{error}</div>}
+          {error && (
+            <div className={styles.errorMsg}>
+              {error}
+            </div>
+          )}
 
           <button
             type="submit"
             className={styles.submitBtn}
             disabled={procesando}
           >
-            {procesando ? 'Verificando...' : 'Ingresar al panel'}
+            {procesando
+              ? 'Verificando...'
+              : 'Ingresar al panel'}
           </button>
 
         </form>
